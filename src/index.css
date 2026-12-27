@@ -12,18 +12,61 @@
   }
 }
 
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
 @media print {
-  body {
+  *, *::before, *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html, body {
     background: white !important;
-    color: black !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
   }
   header, .print\:hidden {
     display: none !important;
   }
+  main {
+    display: block !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #workspace-grid {
+    display: block !important;
+  }
+  #preview-section {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #card-export-container,
+  #card-scale-wrapper {
+    display: block !important;
+    overflow: visible !important;
+    transform: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
   #chinese-study-card {
+    display: block !important;
+    visibility: visible !important;
     box-shadow: none !important;
     border-width: 1px !important;
     max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    break-inside: avoid;
     page-break-inside: avoid;
   }
 }

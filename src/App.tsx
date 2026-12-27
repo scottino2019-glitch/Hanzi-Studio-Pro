@@ -5,9 +5,10 @@ import { CardView } from './components/CardView';
 import { CardEditor } from './components/CardEditor';
 import { Header } from './components/Header';
 import { CardLibraryModal } from './components/CardLibraryModal';
-import { exportCardAsPng, exportCardAsJpeg, copyCardToClipboard } from './utils/exportUtils';
+import { exportCardAsPng, exportCardAsJpeg, exportCardAsPdf, copyCardToClipboard } from './utils/exportUtils';
 import {
   Download,
+  FileText,
   Copy,
   Printer,
   Check,
@@ -233,10 +234,22 @@ export default function App() {
   };
 
   // Export handlers
+  const ensurePreviewVisible = async () => {
+    if (cardRef.current) {
+      const rect = cardRef.current.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) return;
+    }
+    setMobileView('preview');
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+  };
+
   const handleExportPng = async () => {
-    if (!cardRef.current) return;
     try {
       setIsExporting(true);
+      await ensurePreviewVisible();
+      if (!cardRef.current) return;
       await exportCardAsPng(cardRef.current, {
         fileName: `${activeCard.phrase}_${activeCard.title}`,
         pixelRatio: 2, // High resolution for print & sharing
@@ -251,9 +264,10 @@ export default function App() {
   };
 
   const handleExportJpeg = async () => {
-    if (!cardRef.current) return;
     try {
       setIsExporting(true);
+      await ensurePreviewVisible();
+      if (!cardRef.current) return;
       await exportCardAsJpeg(cardRef.current, {
         fileName: `${activeCard.phrase}_${activeCard.title}`,
         pixelRatio: 2,
@@ -268,10 +282,29 @@ export default function App() {
     }
   };
 
-  const handleCopyImage = async () => {
-    if (!cardRef.current) return;
+  const handleExportPdf = async () => {
     try {
       setIsExporting(true);
+      await ensurePreviewVisible();
+      if (!cardRef.current) return;
+      await exportCardAsPdf(cardRef.current, {
+        fileName: `${activeCard.phrase}_${activeCard.title}`,
+        pixelRatio: 2,
+      });
+      showNotice('Scheda esportata e scaricata in formato PDF!');
+    } catch (err) {
+      console.error('Errore export PDF:', err);
+      showNotice('Errore durante l\'esportazione PDF');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleCopyImage = async () => {
+    try {
+      setIsExporting(true);
+      await ensurePreviewVisible();
+      if (!cardRef.current) return;
       const ok = await copyCardToClipboard(cardRef.current, { pixelRatio: 2 });
       if (ok) {
         showNotice('Immagine copiata negli appunti! Pronta da incollare.');
@@ -337,7 +370,7 @@ export default function App() {
         </div>
 
         {/* Dual Grid Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div id="workspace-grid" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Editor (Cols 5/12) */}
           <section
             className={`lg:col-span-5 print:hidden ${
@@ -360,7 +393,8 @@ export default function App() {
 
           {/* Right Column: Live WYSIWYG Preview & Export Controls (Cols 7/12) */}
           <section
-            className={`lg:col-span-7 flex flex-col gap-4 ${
+            id="preview-section"
+            className={`lg:col-span-7 flex flex-col gap-4 print:block ${
               mobileView === 'preview' ? 'block' : 'hidden lg:block'
             }`}
           >
@@ -413,6 +447,16 @@ export default function App() {
                 </button>
 
                 <button
+                  onClick={handleExportPdf}
+                  disabled={isExporting}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-800 text-white rounded-lg hover:bg-amber-900 disabled:opacity-50 transition-colors shadow-2xs cursor-pointer"
+                  title="Scarica scheda come file PDF pronto per la stampa"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>PDF</span>
+                </button>
+
+                <button
                   onClick={handleCopyImage}
                   disabled={isExporting}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-stone-50 text-stone-700 border border-stone-200 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer"
@@ -425,7 +469,7 @@ export default function App() {
                 <button
                   onClick={handlePrint}
                   className="p-1.5 text-stone-500 hover:text-stone-900 border border-stone-200 rounded-lg hover:bg-stone-50 transition-colors cursor-pointer"
-                  title="Stampa scheda o salva in PDF"
+                  title="Stampa scheda"
                 >
                   <Printer className="w-4 h-4" />
                 </button>
@@ -434,15 +478,16 @@ export default function App() {
 
             {/* Notification Toast */}
             {exportMessage && (
-              <div className="flex items-center gap-2 px-4 py-2.5 bg-stone-900 text-white text-xs font-medium rounded-lg shadow-lg border border-stone-800 animate-in fade-in slide-in-from-top-2 duration-150">
+              <div className="flex items-center gap-2 px-4 py-2.5 bg-stone-900 text-white text-xs font-medium rounded-lg shadow-lg border border-stone-800 animate-in fade-in slide-in-from-top-2 duration-150 print:hidden">
                 <Check className="w-4 h-4 text-emerald-400" />
                 <span>{exportMessage}</span>
               </div>
             )}
 
             {/* Card Render Container */}
-            <div className="overflow-x-auto p-1 sm:p-2 flex justify-center">
+            <div id="card-export-container" className="overflow-x-auto p-1 sm:p-2 flex justify-center">
               <div
+                id="card-scale-wrapper"
                 style={{
                   transform: zoomLevel !== 100 ? `scale(${zoomLevel / 100})` : 'none',
                   transformOrigin: 'top center',

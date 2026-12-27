@@ -149,7 +149,10 @@ export const CardView: React.FC<CardViewProps> = ({ card, cardRef }) => {
       <div className={`absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 ${themeClasses.innerBorder} pointer-events-none`} />
 
       {/* TOP HEADER: Category & Theme metadata */}
-      <div className="flex items-start justify-between gap-4 pb-5 border-b border-dashed border-current/20">
+      <div
+        data-pdf-block
+        className="flex items-start justify-between gap-4 pb-5 border-b border-dashed border-current/20 break-inside-avoid"
+      >
         <div>
           <div className="flex items-center gap-2 text-xs font-sans font-medium tracking-wider uppercase mb-1">
             <span className={themeClasses.accentColor}>{category || 'Filosofia & Lingua Cinese'}</span>
@@ -179,7 +182,10 @@ export const CardView: React.FC<CardViewProps> = ({ card, cardRef }) => {
       </div>
 
       {/* MONUMENTAL PHRASE HERO DISPLAY */}
-      <div className="py-7 text-center border-b border-dashed border-current/20">
+      <div
+        data-pdf-block
+        className="py-7 text-center border-b border-dashed border-current/20 break-inside-avoid"
+      >
         {/* Pinyin with tones */}
         <p className="font-sans text-sm sm:text-base font-medium tracking-widest opacity-80 mb-2">
           {pinyin}
@@ -257,7 +263,11 @@ export const CardView: React.FC<CardViewProps> = ({ card, cardRef }) => {
 
       {/* INDIVIDUAL IDEOGRAMS DECOMPOSITION (Scomposizione Ideogrammi) */}
       <div className="py-7 border-b border-dashed border-current/20">
-        <div className="flex items-center justify-between mb-4">
+        <div
+          data-pdf-block
+          data-pdf-keep-with-next
+          className="flex items-center justify-between mb-4 break-after-avoid break-inside-avoid"
+        >
           <div className="flex items-center gap-2">
             <span className="text-xs font-sans font-semibold tracking-wider uppercase opacity-75">
               Analisi dei Singoli Ideogrammi ({characters.length})
@@ -268,12 +278,23 @@ export const CardView: React.FC<CardViewProps> = ({ card, cardRef }) => {
           </span>
         </div>
 
-        {/* Grid of Hanzi cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
-          {characters.map((item, idx) => (
+        {/* Rows of 2 Hanzi cards to prevent mid-row cuts on PDF/print pagination */}
+        <div className="space-y-4">
+          {Array.from({ length: Math.ceil(characters.length / 2) }, (_, rowIdx) =>
+            characters.slice(rowIdx * 2, rowIdx * 2 + 2)
+          ).map((row, rowIdx) => (
+            <div
+              key={`row-${rowIdx}`}
+              data-pdf-block
+              className="grid grid-cols-1 md:grid-cols-2 gap-4 break-inside-avoid"
+            >
+              {row.map((item, colIdx) => {
+                const idx = rowIdx * 2 + colIdx;
+                return (
             <div
               key={item.id || idx}
-              className={`relative rounded-lg p-4 border transition-all ${themeClasses.charBoxBg} ${themeClasses.charBoxBorder} shadow-2xs flex flex-col justify-between`}
+              data-pdf-subblock
+              className={`relative rounded-lg p-4 border transition-all break-inside-avoid ${themeClasses.charBoxBg} ${themeClasses.charBoxBorder} shadow-2xs flex flex-col justify-between`}
             >
               {/* Top row of character box */}
               <div className="flex items-start gap-4">
@@ -345,15 +366,25 @@ export const CardView: React.FC<CardViewProps> = ({ card, cardRef }) => {
                 )}
               </div>
             </div>
+                );
+              })}
+            </div>
           ))}
         </div>
       </div>
 
       {/* GRAMMATICAL & PHILOSOPHICAL ANALYSIS SECTION */}
-      <div className="pt-7 grid grid-cols-1 md:grid-cols-2 gap-6">
+      {(style.showGrammar || style.showPhilosophy) && (
+      <div
+        data-pdf-block
+        className="pt-7 grid grid-cols-1 md:grid-cols-2 gap-6 break-inside-avoid"
+      >
         {/* Grammatical Analysis */}
         {style.showGrammar && (
-          <div className={`rounded-lg p-5 border ${themeClasses.subtleBg} ${themeClasses.charBoxBorder}`}>
+          <div
+            data-pdf-subblock
+            className={`rounded-lg p-5 border break-inside-avoid ${themeClasses.subtleBg} ${themeClasses.charBoxBorder}`}
+          >
             <div className="flex items-center gap-2 mb-3">
               <span className={`w-1.5 h-4 rounded-full ${themeClasses.accentBg}`} />
               <h3 className="text-sm font-sans font-bold tracking-wider uppercase text-inherit">
@@ -364,7 +395,7 @@ export const CardView: React.FC<CardViewProps> = ({ card, cardRef }) => {
             {grammarPoints && grammarPoints.length > 0 ? (
               <div className="space-y-3">
                 {grammarPoints.map((gp, idx) => (
-                  <div key={gp.id || idx} className="text-xs sm:text-sm font-sans">
+                  <div key={gp.id || idx} data-pdf-subblock className="text-xs sm:text-sm font-sans break-inside-avoid">
                     <h4 className="font-semibold text-inherit flex items-center gap-1.5">
                       <span className="text-[10px] opacity-60">0{idx + 1}.</span>
                       <span>{gp.topic}</span>
@@ -383,7 +414,10 @@ export const CardView: React.FC<CardViewProps> = ({ card, cardRef }) => {
 
         {/* Philosophical & Cultural Depth */}
         {style.showPhilosophy && (
-          <div className={`rounded-lg p-5 border ${themeClasses.subtleBg} ${themeClasses.charBoxBorder}`}>
+          <div
+            data-pdf-subblock
+            className={`rounded-lg p-5 border break-inside-avoid ${themeClasses.subtleBg} ${themeClasses.charBoxBorder}`}
+          >
             <div className="flex items-center gap-2 mb-3">
               <span className={`w-1.5 h-4 rounded-full ${themeClasses.accentBg}`} />
               <h3 className="text-sm font-sans font-bold tracking-wider uppercase text-inherit">
@@ -410,9 +444,13 @@ export const CardView: React.FC<CardViewProps> = ({ card, cardRef }) => {
           </div>
         )}
       </div>
+      )}
 
       {/* CARD FOOTER */}
-      <div className="mt-8 pt-4 border-t border-current/15 flex items-center justify-between text-[11px] font-sans opacity-60">
+      <div
+        data-pdf-block
+        className="mt-8 pt-4 border-t border-current/15 flex items-center justify-between text-[11px] font-sans opacity-60 break-inside-avoid"
+      >
         <div className="flex items-center gap-2">
           <span>HanziCard Studio</span>
           <span>·</span>
